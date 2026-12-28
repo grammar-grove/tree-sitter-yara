@@ -1,0 +1,51 @@
+===
+rule with tags, meta, strings and condition
+===
+
+rule hello : tag {
+  meta:
+    author = "me"
+  strings:
+    $a = "hi"
+  condition:
+    $a
+}
+---
+
+(source_file
+  (rule_definition
+    name: (identifier)
+    (tag_list
+      (identifier))
+    body: (rule_body
+      (meta_section
+        (meta_definition
+          key: (identifier)
+          value: (string_literal
+            (double_quoted_string))))
+      (strings_section
+        (string_definition
+          name: (string_identifier
+            (identifier))
+          value: (text_string
+            (double_quoted_string))))
+      (condition_section
+        (string_identifier
+          (identifier))))))
+
+===
+import and include
+===
+
+import "pe"
+
+include "common.yar"
+---
+
+(source_file
+  (import_statement
+    (string_literal
+      (double_quoted_string)))
+  (include_statement
+    (string_literal
+      (double_quoted_string))))

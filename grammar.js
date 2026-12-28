@@ -25,13 +25,7 @@ module.exports = grammar({
   word: ($) => $.identifier,
 
   rules: {
-    source_file: ($) =>
-      prec.right(
-        0,
-        repeat(
-          choice($.import_statement, $.include_statement, $.rule_definition),
-        ),
-      ),
+    source_file: ($) => prec.right(0, repeat(choice($.import_statement, $.include_statement, $.rule_definition))),
 
     // Token definitions
     _equal: (_) => "=",
@@ -68,19 +62,10 @@ module.exports = grammar({
         field("body", $.rule_body),
       ),
 
-    tag_list: ($) =>
-      seq($._colon, $.identifier, repeat(alias($.identifier, $.tag))),
+    tag_list: ($) => seq($._colon, $.identifier, repeat(alias($.identifier, $.tag))),
 
     rule_body: ($) =>
-      prec.right(
-        seq(
-          $._lbrace,
-          optional($.meta_section),
-          optional($.strings_section),
-          $.condition_section,
-          $._rbrace,
-        ),
-      ),
+      prec.right(seq($._lbrace, optional($.meta_section), optional($.strings_section), $.condition_section, $._rbrace)),
 
     meta_section: ($) => seq("meta", $._colon, repeat1($.meta_definition)),
 
@@ -88,14 +73,10 @@ module.exports = grammar({
       seq(
         field("key", $.identifier),
         $._equal,
-        field(
-          "value",
-          choice($.string_literal, $.integer_literal, $.boolean_literal),
-        ),
+        field("value", choice($.string_literal, $.integer_literal, $.boolean_literal)),
       ),
 
-    strings_section: ($) =>
-      seq("strings", $._colon, repeat1($.string_definition)),
+    strings_section: ($) => seq("strings", $._colon, repeat1($.string_definition)),
 
     string_definition: ($) =>
       seq(
@@ -110,69 +91,27 @@ module.exports = grammar({
     text_string: ($) => choice($.double_quoted_string, $.single_quoted_string),
 
     double_quoted_string: ($) =>
-      seq(
-        $._quote,
-        repeat(choice(token.immediate(prec(1, /[^"\\]+/)), $.escape_sequence)),
-        $._quote,
-      ),
+      seq($._quote, repeat(choice(token.immediate(prec(1, /[^"\\]+/)), $.escape_sequence)), $._quote),
 
     single_quoted_string: ($) =>
-      seq(
-        $._squote,
-        repeat(choice(token.immediate(prec(1, /[^'\\]+/)), $.escape_sequence)),
-        $._squote,
-      ),
+      seq($._squote, repeat(choice(token.immediate(prec(1, /[^'\\]+/)), $.escape_sequence)), $._squote),
 
     escape_sequence: (_) =>
-      token.immediate(
-        seq(
-          "\\",
-          choice(
-            /[^xuU]/,
-            /\d{2,3}/,
-            /x[0-9a-fA-F]{2}/,
-            /u[0-9a-fA-F]{4}/,
-            /U[0-9a-fA-F]{8}/,
-          ),
-        ),
-      ),
+      token.immediate(seq("\\", choice(/[^xuU]/, /\d{2,3}/, /x[0-9a-fA-F]{2}/, /u[0-9a-fA-F]{4}/, /U[0-9a-fA-F]{8}/))),
 
     hex_string: ($) =>
-      seq(
-        $._lbrace,
-        repeat1(
-          choice($.hex_byte, $.hex_wildcard, $.hex_jump, $.hex_alternative),
-        ),
-        $._rbrace,
-      ),
+      seq($._lbrace, repeat1(choice($.hex_byte, $.hex_wildcard, $.hex_jump, $.hex_alternative)), $._rbrace),
 
     hex_byte: (_) => /[0-9a-fA-F]{2}/,
     hex_wildcard: (_) => "?",
-    hex_jump: ($) =>
-      seq(
-        $._lbrack,
-        optional($.integer_literal),
-        $._range,
-        optional($.integer_literal),
-        $._rbrack,
-      ),
+    hex_jump: ($) => seq($._lbrack, optional($.integer_literal), $._range, optional($.integer_literal), $._rbrack),
 
-    hex_alternative: ($) =>
-      seq($._lparen, sep1($.hex_byte, $._pipe), $._rparen),
+    hex_alternative: ($) => seq($._lparen, sep1($.hex_byte, $._pipe), $._rparen),
 
     regex_string: ($) =>
-      prec.right(
-        1,
-        seq(
-          $._slash,
-          alias($.regex_string_content, $.pattern),
-          $._slash,
-          optional($.string_modifiers),
-        ),
-      ),
+      prec.right(1, seq($._slash, alias($.regex_string_content, $.pattern), $._slash, optional($.string_modifiers))),
 
-    regex_string_content: ($) =>
-      repeat1(choice(token.immediate(/[^\/\\]+/), $.escape_sequence)),
+    regex_string_content: ($) => repeat1(choice(token.immediate(/[^\/\\]+/), $.escape_sequence)),
 
     string_modifiers: ($) =>
       prec.left(
@@ -183,14 +122,8 @@ module.exports = grammar({
             "ascii",
             "wide",
             "fullword",
-            seq(
-              "base64",
-              optional(seq($._lparen, $.string_literal, $._rparen)),
-            ),
-            seq(
-              "base64wide",
-              optional(seq($._lparen, $.string_literal, $._rparen)),
-            ),
+            seq("base64", optional(seq($._lparen, $.string_literal, $._rparen))),
+            seq("base64wide", optional(seq($._lparen, $.string_literal, $._rparen))),
             "xor",
           ),
         ),
@@ -227,86 +160,35 @@ module.exports = grammar({
 
     string_count: ($) => seq($._hash, $.string_identifier),
 
-    string_offset: ($) =>
-      seq(
-        $._at,
-        $.string_identifier,
-        optional(seq($._lbrack, $.integer_literal, $._rbrack)),
-      ),
+    string_offset: ($) => seq($._at, $.string_identifier, optional(seq($._lbrack, $.integer_literal, $._rbrack))),
 
-    string_length: ($) =>
-      seq(
-        $._bang,
-        $.string_identifier,
-        optional(seq($._lbrack, $.integer_literal, $._rbrack)),
-      ),
+    string_length: ($) => seq($._bang, $.string_identifier, optional(seq($._lbrack, $.integer_literal, $._rbrack))),
 
-    for_expression: ($) =>
-      seq(
-        "for",
-        $.quantifier,
-        "of",
-        $.string_set,
-        $._colon,
-        $._lparen,
-        $._expression,
-        $._rparen,
-      ),
+    for_expression: ($) => seq("for", $.quantifier, "of", $.string_set, $._colon, $._lparen, $._expression, $._rparen),
 
     for_of_expression: ($) =>
-      seq(
-        "for",
-        $.quantifier,
-        "of",
-        $.string_set,
-        "in",
-        $.range,
-        $._colon,
-        $._lparen,
-        $._expression,
-        $._rparen,
-      ),
+      seq("for", $.quantifier, "of", $.string_set, "in", $.range, $._colon, $._lparen, $._expression, $._rparen),
 
     of_expression: ($) => seq($.quantifier, "of", $.string_set),
 
-    quantifier: ($) =>
-      choice("all", "any", "none", seq($.integer_literal, "of")),
+    quantifier: ($) => choice("all", "any", "none", seq($.integer_literal, "of")),
 
-    string_set: ($) =>
-      choice(
-        "them",
-        seq($._lparen, sep1($.string_identifier, $._comma), $._rparen),
-      ),
+    string_set: ($) => choice("them", seq($._lparen, sep1($.string_identifier, $._comma), $._rparen)),
 
-    range: ($) =>
-      seq($._lparen, $.integer_literal, $._range, $.integer_literal, $._rparen),
+    range: ($) => seq($._lparen, $.integer_literal, $._range, $.integer_literal, $._rparen),
 
     unary_expression: ($) =>
-      prec(
-        PREC.unary,
-        seq(
-          field("operator", choice("not", "-")),
-          field("operand", $._expression),
-        ),
-      ),
+      prec(PREC.unary, seq(field("operator", choice("not", "-")), field("operand", $._expression))),
 
     binary_expression: ($) =>
       choice(
         prec.left(
           PREC.multiplicative,
-          seq(
-            field("left", $._expression),
-            field("operator", choice("*", "\\", "%")),
-            field("right", $._expression),
-          ),
+          seq(field("left", $._expression), field("operator", choice("*", "\\", "%")), field("right", $._expression)),
         ),
         prec.left(
           PREC.additive,
-          seq(
-            field("left", $._expression),
-            field("operator", choice("+", "-")),
-            field("right", $._expression),
-          ),
+          seq(field("left", $._expression), field("operator", choice("+", "-")), field("right", $._expression)),
         ),
         prec.left(
           PREC.comparative,
@@ -334,35 +216,17 @@ module.exports = grammar({
             field("right", $._expression),
           ),
         ),
-        prec.left(
-          PREC.and,
-          seq(
-            field("left", $._expression),
-            field("operator", "and"),
-            field("right", $._expression),
-          ),
-        ),
-        prec.left(
-          PREC.or,
-          seq(
-            field("left", $._expression),
-            field("operator", "or"),
-            field("right", $._expression),
-          ),
-        ),
+        prec.left(PREC.and, seq(field("left", $._expression), field("operator", "and"), field("right", $._expression))),
+        prec.left(PREC.or, seq(field("left", $._expression), field("operator", "or"), field("right", $._expression))),
       ),
 
     parenthesized_expression: ($) => seq($._lparen, $._expression, $._rparen),
 
     identifier: (_) => /[a-zA-Z_][a-zA-Z0-9_]*/,
     boolean_literal: (_) => choice("true", "false"),
-    string_literal: ($) =>
-      choice($.double_quoted_string, $.single_quoted_string),
+    string_literal: ($) => choice($.double_quoted_string, $.single_quoted_string),
 
-    comment: (_) =>
-      token(
-        choice(seq("//", /.*/), seq("/*", /[^*]*\*+([^/*][^*]*\*+)*/, "/")),
-      ),
+    comment: (_) => token(choice(seq("//", /.*/), seq("/*", /[^*]*\*+([^/*][^*]*\*+)*/, "/"))),
   },
 
   precedences: () => [
